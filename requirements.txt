@@ -1,0 +1,11 @@
+# FastAPI 및 서버
+fastapi==0.119.1
+uvicorn[standard]==0.38.0
+
+# 데이터 검증
+pydantic==2.12.3
+
+# MongoDB 비동기 드라이버
+motor==3.6.0
+pymongo==4.15.5
+
