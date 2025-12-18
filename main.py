@@ -5,7 +5,13 @@ from typing import List
 from routers import recipe, ingredients
 from database.database import db
 from schemas.ingredients import IngredientCreate, IngredientResponse
+from fastapi.middleware.cors import CORSMiddleware
 
+
+origins = [
+    "http://localhost:3000", #리액트에서 받는 주소
+    "http://127.0.0.1:3000",
+]
 # FastAPI 앱 생성
 app = FastAPI(
     title="Smart Chef API",
@@ -23,6 +29,14 @@ app.include_router(recipe.router)
 
 # /api/fridge로 시작하는 요청
 app.include_router(ingredients.router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,    
+    allow_credentials=True,
+    allow_methods=["*"],       
+    allow_headers=["*"],      
+)
 
 # 루트 엔드포인트
 @app.get("/")
