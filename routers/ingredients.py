@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 router = APIRouter(
     prefix="/api/fridge/ingredients",
@@ -11,9 +11,10 @@ async def get_ingredients():
     return {"message": "재료 목록 조회 API"}
 
 @router.post("/")
-async def create_ingredient():
-    """재료 추가"""
-    return {"message": "재료 추가 API"}
+async def create_ingredient(request: Request):
+    data = await request.json()
+    print("받은 데이터:", data)
+    return {"message": "재료 추가 API", "received": data}
 
 @router.get("/{ingredient_id}")
 async def get_ingredient(ingredient_id: int):
