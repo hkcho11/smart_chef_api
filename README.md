@@ -70,15 +70,31 @@ pip install -r requirements.txt
 
 ```env
 # MongoDB 연결 설정
-MONGODB_URI=mongodb://localhost:27017
+MONGODB_URL=mongodb://localhost:27017
+
+# CORS 허용 주소 (쉼표로 구분)
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
 
 **MongoDB Atlas (클라우드) 사용 시:**
 ```env
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/?retryWrites=true&w=majority
+MONGODB_URL=mongodb+srv://username:password@cluster.mongodb.net/?retryWrites=true&w=majority
+CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
 ```
 
-> ⚠️ **주의**: `.env` 파일은 `.gitignore`에 포함되어 있어 Git에 커밋되지 않습니다. 실제 연결 정보를 입력하세요.
+**프로덕션 환경:**
+```env
+MONGODB_URL=mongodb+srv://username:password@cluster.mongodb.net/?retryWrites=true&w=majority
+CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+```
+
+> ⚠️ **주의**: 
+> - `.env` 파일은 `.gitignore`에 포함되어 있어 Git에 커밋되지 않습니다. 실제 연결 정보를 입력하세요.
+> - 환경 변수 이름은 `MONGODB_URL`입니다 (MONGODB_URI가 아님).
+> - `.env` 파일이 없거나 환경 변수가 설정되지 않은 경우 기본값이 사용됩니다:
+>   - `MONGODB_URL`: `mongodb://localhost:27017`
+>   - `CORS_ORIGINS`: `http://localhost:3000,http://127.0.0.1:3000`
+> - `CORS_ORIGINS`는 쉼표로 구분하여 여러 주소를 지정할 수 있습니다.
 
 ### 6. MongoDB 설정
 

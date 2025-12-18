@@ -2,16 +2,25 @@ from fastapi import FastAPI, Depends, HTTPException, status
 import uvicorn
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from typing import List
+from bson import ObjectId
+from bson.errors import InvalidId
+import os
+from dotenv import load_dotenv
 from routers import recipe, ingredients
 from database.database import db
 from schemas.ingredients import IngredientCreate, IngredientResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+# .env 파일에서 환경 변수 로드
+load_dotenv()
 
-origins = [
-    "http://localhost:3000", #리액트에서 받는 주소
-    "http://127.0.0.1:3000",
-]
+# CORS origins 환경 변수 읽기 (쉼표로 구분된 주소들)
+CORS_ORIGINS = os.getenv(
+    "CORS_ORIGINS"
+).split(",")
+
+# 공백 제거
+origins = [origin.strip() for origin in CORS_ORIGINS]
 # FastAPI 앱 생성
 app = FastAPI(
     title="Smart Chef API",
@@ -45,6 +54,39 @@ async def root():
         "message": "Smart Chef API",
         "docs": "/docs"
     }
+
+# Health Check 및 DB 연결 확인
+@app.get("/health", tags=["Health"])
+async def health_check(database: AsyncIOMotorDatabase = Depends(get_database)):
+    """서버 및 데이터베이스 연결 상태 확인"""
+    try:
+        # MongoDB 연결 테스트
+        await database.client.admin.command('ping')
+        
+        # 데이터베이스 이름 확인
+        db_name = database.name
+        
+        # 컬렉션 목록 확인
+        collections = await database.list_collection_names()
+        
+        return {
+            "status": "healthy",
+            "database": {
+                "name": db_name,
+                "connected": True,
+                "collections": collections
+            },
+            "message": "서버와 데이터베이스가 정상적으로 연결되어 있습니다."
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "database": {
+                "connected": False,
+                "error": str(e)
+            },
+            "message": "데이터베이스 연결에 문제가 있습니다."
+        }
 
 @app.get("/ingredients", response_model=List[IngredientResponse], tags=["Ingredients"])
 async def get_ingredients(database: AsyncIOMotorDatabase = Depends(get_database)):
@@ -120,6 +162,53 @@ async def create_ingredient(
         "created_at": inserted_ingredient.get("created_at"),
         "updated_at": inserted_ingredient.get("updated_at")
     }
+
+
+@app.delete("/ingredients/{ingredient_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Ingredients"])
+async def delete_ingredient(
+    ingredient_id: str,
+    database: AsyncIOMotorDatabase = Depends(get_database)
+):
+    """재료 삭제"""
+    try:
+        # ObjectId 유효성 검사
+        try:
+            object_id = ObjectId(ingredient_id)
+        except InvalidId:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"유효하지 않은 재료 ID 형식입니다: {ingredient_id}"
+            )
+        
+        collection = database["ingredients"]
+        
+        # 재료 존재 여부 확인
+        ingredient = await collection.find_one({"_id": object_id})
+        if not ingredient:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"재료 ID {ingredient_id}를 찾을 수 없습니다."
+            )
+        
+        # 재료 삭제
+        result = await collection.delete_one({"_id": object_id})
+        
+        if result.deleted_count == 0:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="재료 삭제에 실패했습니다."
+            )
+        
+        # 204 No Content 응답 (본문 없음)
+        return None
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"재료 삭제 중 오류 발생: {str(e)}"
+        )
 
 # 서버 실행
 if __name__ == "__main__":
