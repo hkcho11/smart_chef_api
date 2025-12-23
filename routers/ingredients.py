@@ -27,7 +27,7 @@ async def update_ingredient(ingredient_id: int):
     return {"message": f"재료 {ingredient_id} 수정 API"}
 
 @router.delete("/{ingredient_id}")
-async def delete_ingredient(ingredient_id: int):
+async def delete_ingredient(ingredient_id: int):    
     """재료 삭제"""
     return {"message": f"재료 {ingredient_id} 삭제 API"}
 

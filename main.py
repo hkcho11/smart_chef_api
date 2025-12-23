@@ -11,13 +11,12 @@ from database.database import db
 from schemas.ingredients import IngredientCreate, IngredientResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-<<<<<<< HEAD
 
 origins = [
     "http://localhost:3000", #리액트에서 받는 주소
     "http://127.0.0.1:3000",
 ]
-=======
+
 # .env 파일에서 환경 변수 로드
 load_dotenv()
 
